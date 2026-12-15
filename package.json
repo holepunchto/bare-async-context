@@ -1,6 +1,6 @@
 {
   "name": "bare-async-context",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Async context propagation for Bare",
   "exports": {
     ".": {
