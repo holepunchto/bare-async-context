@@ -1,6 +1,39 @@
 #include <assert.h>
 #include <bare.h>
 #include <js.h>
+#include <stdbool.h>
+
+static bool
+bare_async_context__check_symbol(js_env_t *env, js_value_t *value) {
+  int err;
+
+  bool is_symbol;
+  err = js_is_symbol(env, value, &is_symbol);
+  assert(err == 0);
+
+  if (!is_symbol) {
+    err = js_throw_type_error(env, NULL, "Variable must be a symbol");
+    assert(err == 0);
+  }
+
+  return is_symbol;
+}
+
+static bool
+bare_async_context__check_function(js_env_t *env, js_value_t *value) {
+  int err;
+
+  bool is_function;
+  err = js_is_function(env, value, &is_function);
+  assert(err == 0);
+
+  if (!is_function) {
+    err = js_throw_type_error(env, NULL, "Callback must be a function");
+    assert(err == 0);
+  }
+
+  return is_function;
+}
 
 static js_value_t *
 bare_async_context__call(js_env_t *env, js_value_t *fn, js_continuation_scope_t *scope) {
@@ -30,7 +63,7 @@ bare_async_context_get(js_env_t *env, js_callback_info_t *info) {
   err = js_get_callback_info(env, info, &argc, argv, NULL, NULL);
   assert(err == 0);
 
-  assert(argc == 1);
+  if (!bare_async_context__check_symbol(env, argv[0])) return NULL;
 
   js_value_t *result;
   err = js_get_continuation_variable(env, argv[0], &result);
@@ -49,7 +82,8 @@ bare_async_context_run(js_env_t *env, js_callback_info_t *info) {
   err = js_get_callback_info(env, info, &argc, argv, NULL, NULL);
   assert(err == 0);
 
-  assert(argc == 3);
+  if (!bare_async_context__check_symbol(env, argv[0])) return NULL;
+  if (!bare_async_context__check_function(env, argv[2])) return NULL;
 
   js_continuation_scope_t *scope;
   err = js_open_continuation_variable_scope(env, argv[0], argv[1], &scope);
@@ -79,11 +113,11 @@ bare_async_context_restore(js_env_t *env, js_callback_info_t *info) {
   err = js_get_callback_info(env, info, &argc, argv, NULL, NULL);
   assert(err == 0);
 
-  assert(argc == 2);
+  if (!bare_async_context__check_function(env, argv[1])) return NULL;
 
   js_continuation_scope_t *scope;
   err = js_open_continuation_scope(env, argv[0], &scope);
-  assert(err == 0);
+  if (err < 0) return NULL;
 
   return bare_async_context__call(env, argv[1], scope);
 }
